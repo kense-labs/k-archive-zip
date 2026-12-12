@@ -1,20 +1,22 @@
 # k-archive-zip
 
-K 语言的压缩归档库。**实验性实现** · [MIT](LICENSE) · [生态目录](https://github.com/kense-labs/kense/tree/main/ecosystem)
+K0282 · 压缩归档 · **实验性实现** · [MIT](LICENSE) · [生态目录](https://github.com/kense-labs/kense/tree/main/ecosystem)
 
-ZIP 本地记录扫描，支持 STORE 和 CRC-32，拒绝路径穿越。不支持 Deflate、数据描述符或中央目录完整性判定。
+保留本地 STORE 扫描。单文件 ZIP32 支持 STORE 与 DEFLATE 读取、数据描述符、中央目录检查、CRC-32 和固定 Huffman 压缩写出。文件名限 UTF-8 基名。未支持 ZIP64、加密、多文件压缩和归档注释。
 
-## 使用
+## 使用与验证
 
-```k
-import archive_zip from "kense-labs/k-archive-zip@main";
-```
+在消费项目运行 `k add kense-labs/k-archive-zip` 和 `k lock`，然后在源码中使用 `import archive_zip;`。
 
-[实际接口](archive_zip.k) · [端到端调用示例](tests/e2e.k) · [有限域验证与反例](verification/README.md)
+[实现](archive_zip.k) · [端到端示例](tests/e2e.k) · [验证记录与反例](verification/README.md)
 
-```sh
-k run tests/e2e.k
-k run verification/model.k
-```
+~~~sh
+k install --locked --offline
+k test --locked --offline
+k verify
+k build --locked --offline
+~~~
 
-验证域为Python 标准库生成的固定归档样本，0 至 23 字节预算和末字节截断。未验证写出。 [原始设计](DESIGN.md)、[接口提案](API.md)与[验收规划](ACCEPTANCE.md)用于追踪后续工作，未覆盖的能力不计为已实现。
+保留 6ee71d7 的 48 项。独立 Info-ZIP 样本的 149 个前缀、512 种故障组合，另测 3 种模式、41 个长度、3 个预算边界共 369 项写入与读回。未穷举所有编码或证明内存上界。
+
+[设计](DESIGN.md)、[接口草案](API.md)和[验收规划](ACCEPTANCE.md)保留立项时的约定。已验证边界以当前证据为准。
