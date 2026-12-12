@@ -1,0 +1,8 @@
+{
+  "scope": "ZIP 本地记录扫描，支持 STORE 和 CRC-32，拒绝路径穿越。不支持 Deflate、数据描述符或中央目录完整性判定。",
+  "domain": "Python 标准库生成的固定归档样本，0 至 23 字节预算和末字节截断。未验证写出。",
+  "mutant": [
+    "            if length > budget || little(data, p + 8, 2) != 0 || little(data, p + 22, 4) != length { return false; }",
+    "            if length >= budget || little(data, p + 8, 2) != 0 || little(data, p + 22, 4) != length { return false; }"
+  ]
+}
