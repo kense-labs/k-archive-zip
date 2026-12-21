@@ -2,6 +2,15 @@
 
 All notable changes to `k-archive-zip` follow [SemVer 2.0.0](https://semver.org/) and the K ecosystem versioning policy.
 
+## [0.3.0] - 2026-12-22
+
+### Added
+- Added `pack_stored`, `list_members`, and `has_member` for uncompressed ZIP32 creation and archive inspection.
+- Added E2E and verification model coverage for the new APIs.
+
+### Changed
+- Optimized `safe` to validate paths in a single zero-allocation pass and added a fast path in `compress` for inputs under 3 bytes.
+
 ## [0.2.2] - 2026-12-21
 
 ### Performance & Verification

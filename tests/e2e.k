@@ -42,4 +42,14 @@ fn check_single() {
     assert(archive_zip::unpack_single(z_mix, 2048, zm_out, zm_m) && zm_out.len == 1178 && zm_out[..2] == "HI");
     var z_bad_def = str(z_mix); z_bad_def[44] ^= 0xff;
     assert(!archive_zip::unpack_single(z_bad_def, 2048, zm_out, zm_m));
+    // Test pack_stored, list_members, and has_member
+    var sp = str("");
+    assert(archive_zip::pack_stored("raw.bin", "stored payload", 256, sp));
+    var sp_out = str(""); var sp_m = archive_zip::Member { .. };
+    assert(archive_zip::unpack_single(sp, 64, sp_out, sp_m) && sp_out[..] == "stored payload" && sp_m.method == 0);
+    assert(archive_zip::has_member(sp, "raw.bin") && !archive_zip::has_member(sp, "other.bin"));
+    var listed: archive_zip::Member[>..] = [];
+    assert(archive_zip::list_members(sp, listed) && listed.len == 1 && listed[0].name == "raw.bin");
+    assert(archive_zip::list_members(multi, listed) && listed.len >= 2);
+    assert(archive_zip::has_member(multi, "dir/data") && !archive_zip::has_member(multi, "nope"));
 }

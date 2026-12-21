@@ -4,9 +4,20 @@ import std;
 import .internal.archive_deflate;
 
 inline fn safe(name: const u8[:]) -> bool {
-    if name.len == 0 || name[0] == '/' || contains(name, 92) || contains(name, 0) || contains(name, 58) { return false; }
-    for part in split(name, '/') { if part == ".." || part == "." || part.len == 0 { return false; } }
-    return !ends_with(name, "/");
+    let n = name.len;
+    if n == 0 || name[0] == '/' || name[n - 1] == '/' { return false; }
+    var slen = 0; var dots = 0;
+    for i in n {
+        let c = name[i];
+        if c == 92 || c == 0 || c == 58 { return false; }
+        if c == '/' {
+            if slen == 0 || (dots == slen && slen <= 2) { return false; }
+            slen = 0; dots = 0;
+        } else {
+            slen += 1; if c == '.' { dots += 1; }
+        }
+    }
+    return !(dots == slen && slen <= 2);
 }
 
 let T0: u32[256] = [
@@ -413,6 +424,13 @@ fn backref(dst: u8[>..]&, w: Writer&, length: i64, distance: i64) {
 // One fixed-Huffman block, greedy 32 KiB LZ77 window, one candidate per hash.
 fn compress(data: const u8[:], dst: u8[>..]&, limit: i64) -> bool {
     var w = Writer { .. }; emit(dst, w, 3, 3);
+    if data.len < 3 {
+        for i in data.len {
+            if dst.len > limit { return false; }
+            symbol(dst, w, data[i]);
+        }
+        symbol(dst, w, 256); if w.n > 0 { emit(dst, w, 0, 8 - w.n); } return dst.len <= limit;
+    }
     var seen: u32[32768] = [0; 32768]; var p = 0;
     while p < data.len {
         if dst.len > limit { return false; }
@@ -451,4 +469,69 @@ fn pack_single(name: const u8[:], data: const u8[:], budget: i64, out: u8[>..]&)
     let central = zip.len - dir;
     zip.append("PK\x05\x06\0\0\0\0\x01\0\x01\0"); le(zip, central, 4); le(zip, dir, 4); le(zip, 0, 2);
     out.clear(); out.append(zip); return true;
+}
+
+fn pack_stored(name: const u8[:], data: const u8[:], budget: i64, out: u8[>..]&) -> bool {
+    let total = 98 + 2 * name.len + data.len;
+    if !valid_name(name) || data.len > 67108896 || budget < total { return false; }
+    let crc = checksum(data);
+    var utf8: u8 = 0;
+    for c in name { if c >= 128 { utf8 = 8; break; } }
+    var zip = str("PK\x03\x04\x14\0\0"); zip.push(utf8); zip.append("\0\0\0\0\x21\0");
+    le(zip, crc, 4); le(zip, data.len, 4); le(zip, data.len, 4); le(zip, name.len, 2); le(zip, 0, 2);
+    zip.append(name); zip.append(data);
+    let dir = zip.len;
+    zip.append("PK\x01\x02\x14\x03\x14\0\0"); zip.push(utf8); zip.append("\0\0\0\0\x21\0");
+    le(zip, crc, 4); le(zip, data.len, 4); le(zip, data.len, 4); le(zip, name.len, 2);
+    le(zip, 0, 8); le(zip, 0x81800000, 4); le(zip, 0, 4); zip.append(name);
+    let central = zip.len - dir;
+    zip.append("PK\x05\x06\0\0\0\0\x01\0\x01\0"); le(zip, central, 4); le(zip, dir, 4); le(zip, 0, 2);
+    out.clear(); out.append(zip); return true;
+}
+
+fn list_members(data: const u8[:], out: Member[>..]&) -> bool {
+    var m = Member { .. };
+    if inspect_single(data, 67108896, m) {
+        out.clear(); out.push(m); return true;
+    }
+    var list: Member[>..] = [];
+    var p = 0;
+    while p <= data.len - 30 {
+        if little(data, p, 4) != 0x04034b50 { break; }
+        let flags = little(data, p + 6, 2);
+        if flags != 0 && flags != 2048 { return false; }
+        let method = little(data, p + 8, 2);
+        let crc = little(data, p + 14, 4) as u32;
+        let packed = little(data, p + 18, 4);
+        let size = little(data, p + 22, 4);
+        let n = little(data, p + 26, 2);
+        let extra = little(data, p + 28, 2);
+        let start = p + 30 + n + extra;
+        let end = start + packed;
+        if end > data.len || n > 255 { return false; }
+        let nm = data[p + 30..p + 30 + n];
+        if safe(nm) {
+            list.push(Member { nm, method, start, packed, size, crc, false });
+        }
+        p = end;
+    }
+    if list.len == 0 { return false; }
+    out.clear(); out.append(list); return true;
+}
+
+inline fn has_member(data: const u8[:], name: const u8[:]) -> bool {
+    if !safe(name) { return false; }
+    var m = Member { .. };
+    if inspect_single(data, 67108896, m) { return m.name == name; }
+    var p = 0;
+    while p <= data.len - 30 {
+        if little(data, p, 4) != 0x04034b50 { return false; }
+        let flags = little(data, p + 6, 2); if flags != 0 && flags != 2048 { return false; }
+        let packed = little(data, p + 18, 4); let n = little(data, p + 26, 2);
+        let start = p + 30 + n + little(data, p + 28, 2); let end = start + packed;
+        if end > data.len { return false; }
+        if data[p + 30..p + 30 + n] == name { return true; }
+        p = end;
+    }
+    return false;
 }

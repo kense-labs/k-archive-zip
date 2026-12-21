@@ -42,9 +42,6 @@ fn main() {
     for i in 48 { let n = if i < 24 { 49 } else { 48 }; var out: u8[>..] = [];
         let ok = archive_zip::open_member(data[..n], "dir/data", i % 24, out);
         law(i, i >= 11 && i < 24, ok, if ok { out[..] == "hello world" } else { out.len == 0 }); }
-    single_cases();
-}
-fn single_cases() {
     // Info-ZIP zip -X -q - snapshot | cat, 36 bytes of text.
     let fixture = "\x50\x4b\x03\x04\x14\x00\x08\x00\x08\x00\xae\x19\x8d\x5d\x00\x00\x00\x00\x00\x00\x00\x00\x24\x00\x00\x00\x08\x00\x00\x00\x73\x6e\x61\x70\x73\x68\x6f\x74\xcb\x48\xcd\xc9\xc9\x57\x28\xcf\x2f\xca\x49\x51\xc8\xc0\xce\x56\x04\x00\x50\x4b\x07\x08\x29\xd7\xd7\xc2\x12\x00\x00\x00\x24\x00\x00\x00\x50\x4b\x01\x02\x1e\x03\x14\x00\x08\x00\x08\x00\xae\x19\x8d\x5d\x29\xd7\xd7\xc2\x12\x00\x00\x00\x24\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\xa4\x81\x00\x00\x00\x00\x73\x6e\x61\x70\x73\x68\x6f\x74\x50\x4b\x05\x06\x00\x00\x00\x00\x01\x00\x01\x00\x36\x00\x00\x00\x48\x00\x00\x00\x00\x00";
     let payload = "hello world hello world hello world!";
@@ -73,12 +70,12 @@ fn single_cases() {
         let post = if flags == 0 { out[..] == payload && info.name == "snapshot" } else { out[..] == "prev" && info.name == "keep" };
         law(index, flags == 0, ok, post); index += 1;
     }
-    var data = str("");
+    var pdata = str("");
     for pattern in 3 {
-        data.clear();
-        for j in 32770 { data.push(if pattern == 0 { 0 } else if pattern == 1 { (j % 251) as u8 } else { ((j * 7919 + j * j * 17) >> 7) as! u8 }); }
+        pdata.clear();
+        for j in 32770 { pdata.push(if pattern == 0 { 0 } else if pattern == 1 { (j % 251) as u8 } else { ((j * 7919 + j * j * 17) >> 7) as! u8 }); }
         for size in [0, 1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 31, 32, 33, 63, 64, 65, 127, 128, 129, 143, 144, 145, 255, 256, 257, 258, 259, 260, 511, 512, 513, 1024, 32767, 32768, 32769, 32770] {
-            let plain = data[..size]; var reference = str("");
+            let plain = pdata[..size]; var reference = str("");
             assert(archive_zip::pack_single("s", plain, 76000000, reference));
             for margin in [-1, 0, 1] {
                 var archive = str("old"); let ok = archive_zip::pack_single("s", plain, reference.len + margin, archive);
@@ -91,4 +88,12 @@ fn single_cases() {
             }
         }
     }
+    var sp = str("");
+    let ps_ok = archive_zip::pack_stored("raw.bin", "hello zip", 256, sp);
+    var sp_out = str(""); var sp_m = archive_zip::Member { .. };
+    let us_ok = archive_zip::unpack_single(sp, 64, sp_out, sp_m);
+    let hm_ok = archive_zip::has_member(sp, "raw.bin") && !archive_zip::has_member(sp, "missing");
+    var listed: archive_zip::Member[>..] = [];
+    let lm_ok = archive_zip::list_members(sp, listed);
+    law(index, true, ps_ok && us_ok && hm_ok && lm_ok, sp_m.method == 0 && sp_out[..] == "hello zip" && listed.len == 1);
 }

@@ -21,3 +21,9 @@ pack_single(name, data, budget, out) 用固定 Huffman 和 32 KiB LZ77 窗口生
 inspect_single(data, budget, info) 检查 ZIP32 结构及声明的原文额度，返回 Member 的文件名 name、压缩方式 method、正文起点 payload、压缩长度 packed、原始长度 size、校验值 crc 和描述符标记 descriptor。unpack_single(data, budget, out, info) 额外验证 DEFLATE、实际大小和 CRC-32。两者接受 STORE 和 DEFLATE、带或不带签名的数据描述符，归档最多 76000000 字节。检查本地记录、描述符、中央目录和结束记录的一致性。成功替换输出，失败保留原值。预算约束字节长度，内存还包括输入、暂存和复制开销。
 
 open_member 保留原有本地 STORE 扫描和追加语义。若首条为 DEFLATE 或使用描述符，改走单成员完整校验。恢复快照时需使用 unpack_single，另行核对数据库尾部 SHA-256 和页结构。未支持 ZIP64、多卷、加密、归档注释、多文件 DEFLATE 或文件系统解包。
+
+## 扩展接口
+
+- `pack_stored(name, data, budget, out) -> bool`：以 STORE（无压缩，method 0）方式写出单文件 ZIP32 归档。
+- `list_members(data, out) -> bool`：列出归档中的所有合法成员元数据（支持单文件 ZIP32 与多成员本地 STORE 归档）。
+- `has_member(data, name) -> bool`：不解压载荷，快速检测归档中是否包含指定名称的成员。
