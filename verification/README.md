@@ -1,19 +1,19 @@
 # 有限域契约验证
 
-- 实现提交 `40d7442611d51541d9fb0e879d4cb561877c5083`，工具 `k v0.8.5 (runtime 05df1a2ae2ee)`
+- 实现提交 `c97aab92c5748d697757f2c6d345df4bde68ac4b`，工具 `k v0.8.5 (runtime 05df1a2ae2ee)`
 - [端到端程序](../tests/e2e.k) 通过。验证范围为保留本地 STORE 扫描。单文件 ZIP32 支持 STORE 与 DEFLATE 读取、数据描述符、中央目录检查、CRC-32 和固定 Huffman 压缩写出。文件名限 UTF-8 基名。未支持 ZIP64、加密、多文件压缩和归档注释。
-- [独立判据及枚举](model.k) 生成 1078 个观察值，期望为真的有 261 个，为假的有 817 个。
+- [独立判据及枚举](model.k) 生成 1079 个观察值，期望为真的有 262 个，为假的有 817 个。
 - 输入边界为保留 6ee71d7 的 48 项。独立 Info-ZIP 样本的 149 个前缀、512 种故障组合，另测 3 种模式、41 个长度、3 个预算边界共 369 项写入与读回。未穷举所有编码或证明内存上界。
-- 契约文件 SHA-256 为 `c80d28c525a25eb23bcbdaba3d6a623b7a997f106621b223b7117436f86eeec0`。
+- 契约文件 SHA-256 为 `2205ef6e40a6ece8d2b05c51feddbbfd18ab98d8c7eb09c0585bfb2a278435ed`。
 
 ## 结果
 
 ```text
-states: 2155 generated, 1078 distinct, 0 left on queue, depth 2
-actions (times enabled): Done=1077 Evaluate=1077
-VERDICT: PASS
 states: 2157 generated, 1079 distinct, 0 left on queue, depth 2
 actions (times enabled): Done=1078 Evaluate=1078
+VERDICT: PASS
+states: 2159 generated, 1080 distinct, 0 left on queue, depth 2
+actions (times enabled): Done=1079 Evaluate=1079
 VERDICT: PASS
 ```
 
