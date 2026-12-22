@@ -4,5 +4,12 @@
   "mutant": [
     "bytes.len != m.size || checksum(bytes) != m.crc",
     "bytes.len != m.size"
-  ]
+  ],
+  "verifiedBounds": {
+    "full": 1079,
+    "prefix": 1078,
+    "previousFull": 1078,
+    "previousSource": "40d7442611d51541d9fb0e879d4cb561877c5083",
+    "preservedRowsSha256": "3b54da317d497b8cc13637d2b27bac78a1fc63410f08dfa3e9d55fca32a6ea46"
+  }
 }
